@@ -74,7 +74,7 @@ class LyricsProviders {
             "qq" -> qqMusic(q)
             "kugou" -> kugou(q)
             else -> null
-        }?.toLyrics()
+        }?.takeIf { it.fitsLength(q.durationSeconds) }?.toLyrics()
 
     // Boidu (Better Lyrics API). Without a key it answers only from its cache, keyed on title,
     // artist, album and duration, and 401s a miss. A song may be cached with its album or without
@@ -115,6 +115,8 @@ class LyricsProviders {
         val theirs = k["metadata"]["totalDuration"].str?.let(::parseTtmlTime)
         val ours = q.durationSeconds?.takeIf { it > 0 }
         if (ours != null && theirs != null && abs(ours - theirs / 1000.0) > MATCH_TOLERANCE_SECS) return null
+        // Its search strays onto other songs: when it names the song it found, that must be ours.
+        k["metadata"]["title"].str?.let { if (!titleMatches(q.title, it)) return null }
         val wordTimed = k["type"].str == "Word"
         val lines =
             k["lyrics"].arr.map { l ->
@@ -183,7 +185,11 @@ class LyricsProviders {
                 .arr
         val ours = q.durationSeconds?.takeIf { it > 0 }
         val dist = { t: JsonElement -> t["duration"].num?.let { d -> ours?.let { abs(it - d) } } ?: Double.POSITIVE_INFINITY }
-        val close = list.filter { ours == null || dist(it) <= MATCH_TOLERANCE_SECS }
+        // Only hits that are this song: the same title and artist, and about the same length.
+        val close =
+            list.filter {
+                matchDistance(q, it["trackName"].str, listOfNotNull(it["artistName"].str), it["duration"].num) != null
+            }
         return close.filter { it.hasSynced() }.minByOrNull(dist) ?: close.firstOrNull { !it.hasSynced() }
     }
 
@@ -239,8 +245,12 @@ class LyricsProviders {
         val id =
             found["result"]["songs"]
                 .arr
-                .bestByDuration(q.durationSeconds) { s -> s["duration"].num?.div(1000) }
-                ?.get("id")
+                .bestMatch(
+                    q,
+                    title = { it["name"].str },
+                    artists = { s -> s["artists"].arr.mapNotNull { it["name"].str } },
+                    seconds = { s -> s["duration"].num?.div(1000) },
+                )?.get("id")
                 .str ?: return null
         val lyric =
             http
@@ -267,8 +277,12 @@ class LyricsProviders {
         val mid =
             qq("v8/fcg-bin/fcg_play_single_song.fcg", "songmid" to mids.joinToString(","))["data"]
                 .arr
-                .bestByDuration(q.durationSeconds) { it["interval"].num }
-                ?.get("mid")
+                .bestMatch(
+                    q,
+                    title = { it["name"].str },
+                    artists = { s -> s["singer"].arr.mapNotNull { it["name"].str } },
+                    seconds = { it["interval"].num },
+                )?.get("mid")
                 .str ?: return null
         val raw = qq("lyric/fcgi-bin/fcg_query_lyric_new.fcg", "songmid" to mid, "nobase64" to "1")["lyric"].str ?: return null
         // Without base64 QQ escapes the LRC as HTML entities, `[00&#58;12&#46;34]`.
@@ -297,8 +311,12 @@ class LyricsProviders {
                 }.json()
                 .let { it["data"]["lists"].arr }
                 // Kugou reports length in whole seconds, as `Duration`.
-                .bestByDuration(q.durationSeconds) { it["Duration"].num }
-                ?.get("FileHash")
+                .bestMatch(
+                    q,
+                    title = { it["name"].str },
+                    artists = { listOfNotNull(it["SingerName"].str) },
+                    seconds = { it["Duration"].num },
+                )?.get("FileHash")
                 .str ?: return null
         // `hash=`, not `h=`: the endpoint answers "empty hash and keyword" to the latter.
         val candidate =

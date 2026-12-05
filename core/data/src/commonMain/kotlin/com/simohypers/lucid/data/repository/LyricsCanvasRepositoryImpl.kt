@@ -96,7 +96,13 @@ internal class LyricsCanvasRepositoryImpl(
         withContext(Dispatchers.IO) {
             val now = Clock.System.now().epochSeconds
             val cached = localDataSource.getSavedLyrics(videoId)
-            if (cached != null && cached.fetchedAt > 0 && (!cached.error || now - cached.fetchedAt < LYRICS_MISS_TTL_SECS)) {
+            // Timed lyrics that run well past the end of the song are another song's, or another cut's
+            // (a wrong hit cached before lyrics were checked against title, artist and length): look
+            // again rather than keep showing them. A hand-picked or nudged lyric is left alone.
+            val runsPastEnd =
+                cached != null && !cached.error && !cached.pinned && durationSeconds > 0 &&
+                    (cached.lines?.mapNotNull { it.startTimeMs.toLongOrNull() }?.maxOrNull() ?: 0L) / 1000.0 > durationSeconds + LYRICS_OVERRUN_SECS
+            if (cached != null && !runsPastEnd && cached.fetchedAt > 0 && (!cached.error || now - cached.fetchedAt < LYRICS_MISS_TTL_SECS)) {
                 return@withContext cached.takeUnless { it.error }
             }
             val query = LyricsQuery(videoId, title, artist, album, durationSeconds.takeIf { it > 0 })
@@ -564,6 +570,9 @@ private const val UNAUTHORIZED = "unauthorized"
 
 /** How long a "no lyrics anywhere" verdict stops the chain from asking again. */
 private const val LYRICS_MISS_TTL_SECS = 24 * 3600L
+
+/** How far past the song's end a timed lyric line may sit before the lyrics count as another cut's. */
+private const val LYRICS_OVERRUN_SECS = 20
 
 /** How far apart the chain starts its providers. A first answer takes ~0.4-0.7s (desktop, timed). */
 private const val LYRICS_STAGGER_MS = 300L

@@ -1,5 +1,6 @@
 package com.simohypers.lucid.ui.component
 
+import kotlin.math.roundToInt
 import com.simohypers.lucid.viewModel.PlaylistRemoval
 import lucid.composeapp.generated.resources.remove_from_named_playlist
 import kotlin.time.Clock
@@ -1481,7 +1482,7 @@ fun PlaybackSpeedPitchBottomSheet(
                         Spacer(modifier = Modifier.weight(1f))
                         IconButton(
                             onClick = {
-                                val newSpeed = (kotlin.math.floor((playbackSpeed - 0.1f) * 10f) / 10f).coerceIn(0.2f, 2f)
+                                val newSpeed = (((playbackSpeed * 10f).roundToInt() - 1).coerceIn(2, 20)) / 10f
                                 onSet(
                                     newSpeed,
                                     pitch,
@@ -1503,7 +1504,7 @@ fun PlaybackSpeedPitchBottomSheet(
                         )
                         IconButton(
                             onClick = {
-                                val newSpeed = (kotlin.math.floor((playbackSpeed + 0.1f) * 10f) / 10f).coerceIn(0.2f, 2f)
+                                val newSpeed = (((playbackSpeed * 10f).roundToInt() + 1).coerceIn(2, 20)) / 10f
                                 onSet(
                                     newSpeed,
                                     pitch,
