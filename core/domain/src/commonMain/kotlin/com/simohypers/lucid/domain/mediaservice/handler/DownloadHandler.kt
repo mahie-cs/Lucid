@@ -28,6 +28,12 @@ interface DownloadHandler {
 
     val queue: StateFlow<DownloadQueue>
 
+    /**
+     * Drops everything queued, in flight or failed. Downloaded songs stay. Also lifts a pause, so
+     * the next download isn't left waiting behind it.
+     */
+    fun cancelOngoingDownloads()
+
     /** A pause lasts until resumed, or until the app's process ends. */
     fun setPaused(paused: Boolean)
 

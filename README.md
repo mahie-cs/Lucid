@@ -32,7 +32,7 @@ maxrave-dev and its contributors. See [Credits](#credits) and [Changes from Limu
 - **Ad-free playback**: streams come straight from YouTube's API, ads never do
 - **Sign in with Google** on a first page of rolling pictures, with your YouTube Music account
 - **Search & browse**: songs, albums, artists, playlists and the YouTube Music home feed
-- **Download from the player**: a download button sits right beside the song title; tap it to save the song, tap the tick to remove it. Playlists and albums can be downloaded too, and the whole library can be kept downloaded as it grows
+- **Download from the player**: a download button sits right beside the song title; tap it to save the song, tap the tick to remove it. Playlists and albums can be downloaded too, and the whole library can be kept downloaded as it grows. While it downloads, one round button pauses or resumes and a cross cancels everything still queued
 - **Your library, on YouTube Music**: likes, follows and saves go to your account, and you can switch between several accounts
 - **Remove from playlist**: a song's menu, inside a playlist you own or while it plays from one, has Remove from "playlist name" right under Start radio
 - **Backup and restore** of your library and settings, manual or automatic

@@ -393,6 +393,7 @@ fun LibraryScreen(
                             bytes = bytes,
                             missing = missing.size,
                             onPause = viewModel::setDownloadsPaused,
+                            onCancel = viewModel::cancelDownloads,
                             onOpenSongs = {
                                 navController.navigate(LibraryDynamicPlaylistDestination(type = LibraryDynamicPlaylistType.Downloaded.toStringParams()))
                             },

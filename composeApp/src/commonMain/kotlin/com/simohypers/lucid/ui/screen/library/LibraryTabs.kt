@@ -1,5 +1,12 @@
 package com.simohypers.lucid.ui.screen.library
 
+import lucid.composeapp.generated.resources.cancel
+import com.simohypers.lucid.ui.icon.Close
+import com.simohypers.lucid.ui.icon.PlayArrow
+import com.simohypers.lucid.ui.icon.Pause
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import com.simohypers.lucid.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -274,6 +281,7 @@ fun DownloadsHeader(
     bytes: Long,
     missing: Int,
     onPause: (Boolean) -> Unit,
+    onCancel: () -> Unit,
     onOpenSongs: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -306,8 +314,32 @@ fun DownloadsHeader(
                 subtitleLines = 2,
                 progress = queue.progress,
                 trailing = {
-                    TextButton(onClick = { onPause(!queue.paused) }) {
-                        Text(stringResource(if (queue.paused) Res.string.resume else Res.string.pause), color = MaterialTheme.colorScheme.primary)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // Pause and resume as the player draws them: a round accent button with the icon, no words.
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .clickable { onPause(!queue.paused) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (queue.paused) LucidIcons.PlayArrow else LucidIcons.Pause,
+                                contentDescription = stringResource(if (queue.paused) Res.string.resume else Res.string.pause),
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        // Cancels every download that is queued or running.
+                        IconButton(onClick = onCancel, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                imageVector = LucidIcons.Close,
+                                contentDescription = stringResource(Res.string.cancel),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                     }
                 },
             )

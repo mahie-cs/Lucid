@@ -197,6 +197,9 @@ class LibraryViewModel(
 
     fun setDownloadsPaused(paused: Boolean) = downloadHandler.setPaused(paused)
 
+    /** Cancels what is queued or downloading; what is already downloaded stays. */
+    fun cancelDownloads() = downloadHandler.cancelOngoingDownloads()
+
     init {
         viewModelScope.launch {
             dataStoreManager.getString("library_current_screen").first()?.let { chipType ->

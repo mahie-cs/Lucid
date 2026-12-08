@@ -267,6 +267,21 @@ internal class DownloadUtils(
         downloadManager.removeAllDownloads()
     }
 
+    override fun cancelOngoingDownloads() {
+        mainScope.launch {
+            // Whatever isn't finished (or already on its way out): queued, running, stopped or failed.
+            val ongoing = states.filterValues { it != Download.STATE_COMPLETED && it != Download.STATE_REMOVING }.keys.toList()
+            ongoing.forEach(downloadManager::removeDownload)
+            // The counts of this run go with it, so no "finished" notification follows.
+            _queue.update { it.copy(done = 0, failed = 0) }
+            failedOnNetwork.clear()
+            // A pause would outlive the queue it was for.
+            userPaused = false
+            downloadManager.resumeDownloads()
+            updateQueue()
+        }
+    }
+
     // The manager starts every process paused until the service comes up; only the user's Pause
     // should keep it that way.
     private var userPaused = false

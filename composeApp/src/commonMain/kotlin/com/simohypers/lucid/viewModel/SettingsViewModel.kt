@@ -499,8 +499,8 @@ class SettingsViewModel(
      * Asks before signing out of a linked account.
      *
      * Every one of these rows sits inside a long settings list and does its work on a single tap,
-     * with no undo — and getting back in is not symmetric with getting out: Last.fm sends the user
-     * through a browser again, YouTube and Spotify through a full web login. The confirmation is
+     * with no undo — and getting back in is not symmetric with getting out: YouTube and Spotify
+     * send the user through a full web login again. The confirmation is
      * cheap next to that.
      *
      * @param confirmLabel names the service on the confirming button, because the dialog is the

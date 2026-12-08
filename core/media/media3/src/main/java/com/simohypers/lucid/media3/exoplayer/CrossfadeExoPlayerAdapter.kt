@@ -871,7 +871,7 @@ internal class CrossfadeExoPlayerAdapter(
             // first: with no next track the fade would otherwise carry on under the press.
             cancelFade()
             if (hasNextMediaItem()) {
-                seekTo(getNextMediaItemIndex(), 0)
+                seekTo(getNextMediaItemIndex(skipMode(forward = true)), 0)
             }
         }
     }
@@ -890,9 +890,9 @@ internal class CrossfadeExoPlayerAdapter(
             if (position > positionThresholdMs && !isCurrentTrackLive()) {
                 Logger.d(TAG, "seekToPrevious: pos=${position}ms > ${positionThresholdMs}ms — seeking to start")
                 seekTo(0)
-            } else if (hasPreviousMediaItem()) {
+            } else if (hasPreviousIn(skipMode(forward = false))) {
                 Logger.d(TAG, "seekToPrevious: pos=${position}ms <= ${positionThresholdMs}ms — going to previous track")
-                val prevIndex = getPreviousMediaItemIndex()
+                val prevIndex = getPreviousMediaItemIndex(skipMode(forward = false))
                 seekTo(prevIndex, 0)
             } else {
                 Logger.d(TAG, "seekToPrevious: No previous item, seeking to start")
@@ -907,8 +907,8 @@ internal class CrossfadeExoPlayerAdapter(
 
             // Always advance to the previous track regardless of `cachedPosition` —
             // skips the 3-second "seek to start" rule used by seekToPrevious().
-            if (hasPreviousMediaItem()) {
-                val prevIndex = getPreviousMediaItemIndex()
+            if (hasPreviousIn(skipMode(forward = false))) {
+                val prevIndex = getPreviousMediaItemIndex(skipMode(forward = false))
                 Logger.d(TAG, "seekToPreviousMediaItem: jumping to previous index=$prevIndex")
                 seekTo(prevIndex, 0)
             } else {
@@ -1327,8 +1327,22 @@ internal class CrossfadeExoPlayerAdapter(
                 }
         }
 
-    override fun hasPreviousMediaItem(): Boolean =
-        when (internalRepeatMode) {
+    override fun hasPreviousMediaItem(): Boolean = hasPreviousIn(internalRepeatMode)
+
+    /**
+     * The repeat mode a manual skip follows. Repeat-one repeats the song when it ends by itself; a
+     * press of Next or Previous still goes to the neighbouring song, and repeat-one stays on for it.
+     * Next wraps round the queue as it would under repeat-all, Previous stops at the first song.
+     */
+    private fun skipMode(forward: Boolean): Int =
+        if (internalRepeatMode == PlayerConstants.REPEAT_MODE_ONE) {
+            if (forward) PlayerConstants.REPEAT_MODE_ALL else PlayerConstants.REPEAT_MODE_OFF
+        } else {
+            internalRepeatMode
+        }
+
+    private fun hasPreviousIn(mode: Int): Boolean =
+        when (mode) {
             PlayerConstants.REPEAT_MODE_ONE -> true
             PlayerConstants.REPEAT_MODE_ALL -> true
             else ->
@@ -1341,8 +1355,8 @@ internal class CrossfadeExoPlayerAdapter(
                 }
         }
 
-    private fun getNextMediaItemIndex(): Int =
-        when (internalRepeatMode) {
+    private fun getNextMediaItemIndex(mode: Int = internalRepeatMode): Int =
+        when (mode) {
             PlayerConstants.REPEAT_MODE_ONE -> {
                 localCurrentMediaItemIndex
             }
@@ -1374,8 +1388,8 @@ internal class CrossfadeExoPlayerAdapter(
             }
         }
 
-    private fun getPreviousMediaItemIndex(): Int =
-        when (internalRepeatMode) {
+    private fun getPreviousMediaItemIndex(mode: Int = internalRepeatMode): Int =
+        when (mode) {
             PlayerConstants.REPEAT_MODE_ONE -> {
                 localCurrentMediaItemIndex
             }
@@ -1686,8 +1700,7 @@ internal class CrossfadeExoPlayerAdapter(
         currentLoadJob?.cancel()
 
         // The position poll skips PREPARING, so without this the new track would report the old
-        // one's position until its audio starts: the seek bar flashes it, and Discord's card would
-        // start the new song minutes in.
+        // one's position until its audio starts: the seek bar flashes it.
         cachedPosition = startPositionMs
         currentLoadJob =
             coroutineScope.launch {
@@ -2188,7 +2201,7 @@ internal class CrossfadeExoPlayerAdapter(
     /**
      * Begin the overlap: make the incoming player current, start it silent, and ramp both volumes.
      * The transition goes out now, at the start of the fade, because that is when the new track
-     * becomes the one being heard: the queue, the UI, the notification and the scrobbler change over
+     * becomes the one being heard: the queue, the UI and the notification change over
      * with the audio rather than seconds late.
      */
     private fun startCrossfade(
